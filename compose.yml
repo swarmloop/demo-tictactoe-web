@@ -1,0 +1,74 @@
+# The whole game at one public address: the web at /, the server under /api.
+# `docker compose up` starts it. `docker compose --profile domain up` adds HTTPS for DOMAIN.
+# Settings: GAME_PORT (default 3000) and DOMAIN, from the environment or a .env file.
+services:
+  entry:
+    image: traefik:v3.6
+    command:
+      - --providers.file.filename=/etc/traefik/routes.yml
+      - --entrypoints.web.address=:80
+    ports:
+      - '${GAME_PORT:-3000}:80'
+    volumes:
+      - ./traefik/routes.yml:/etc/traefik/routes.yml:ro
+
+  web:
+    build: .
+    depends_on:
+      server:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  server:
+    build: https://github.com/swarmloop/demo-tictactoe-server.git#main
+    environment:
+      DATABASE_PATH: /data/tictactoe.sqlite
+    volumes:
+      - game-data:/data
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  domain:
+    image: traefik:v3.6
+    profiles: [domain]
+    depends_on:
+      - entry
+    command:
+      - --providers.file.filename=/etc/traefik/domain.yml
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./traefik/domain.yml:/etc/traefik/domain.yml:ro
+      - letsencrypt:/letsencrypt
+
+volumes:
+  game-data:
+  letsencrypt:

@@ -15,12 +15,21 @@ interface SocketLike {
 
 type Connect = (
   url: string,
-  options: { auth: { token: string } },
+  options: { auth: { token: string }; path: string },
 ) => SocketLike;
 
 interface SocketClientOptions {
   url: string;
   connect?: Connect;
+}
+
+// The origin of the server and the socket.io path below its base address.
+// A base of /api is the page's own origin, so it is resolved here, when the
+// socket connects, and never at module load.
+function socketAddress(url: string): { origin: string; path: string } {
+  const address = new URL(url, window.location.origin);
+  const basePath = address.pathname.replace(/\/+$/, '');
+  return { origin: address.origin, path: `${basePath}/socket.io` };
 }
 
 export function createSocketClient({
@@ -29,7 +38,8 @@ export function createSocketClient({
 }: SocketClientOptions): GameSocket {
   return {
     connectGame(gameId, token, listener: GameListener) {
-      const socket = connect(url, { auth: { token } });
+      const { origin, path } = socketAddress(url);
+      const socket = connect(origin, { auth: { token }, path });
       socket.on('connect', () => {
         socket.emit('game:join', { gameId });
       });

@@ -14,3 +14,9 @@
 - Stats calls (`GET /stats/players`, `GET /stats/games`) in the HTTP server client.
 - Game screen on `/game/<id>`: a 3x3 board that updates in real time through the new `socket.io-client` dependency, a result popup with a Play again button and the rematch flow, and a notice when the opponent leaves.
 - Installs use `npm ci` with the committed `package-lock.json`.
+- Apache-2.0 license (`LICENSE`, and the `license` field of `package.json`).
+- Production image of the web (`Dockerfile`, `.dockerignore`), run as the user `node` on port 3000.
+- `compose.yml` starts the whole game with `docker compose up`: Traefik as the entry on `GAME_PORT` (default 3000), the web, and the server from demo-tictactoe-server on GitHub, with its database in a volume. The optional `domain` profile (`DOMAIN`) adds HTTPS with Let's Encrypt.
+- The server is under `/api` at the origin the page was opened at. `NEXT_PUBLIC_SERVER_URL` is removed; `npm run dev` still calls `http://localhost:3001/api`.
+- New README: the credit line, the picture of a game in progress and `docker compose up` as the first way to run the game.
+- CI job `compose`: starts the stack, plays a game at two host names, restarts it and checks the stats, and validates the `domain` profile.

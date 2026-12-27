@@ -1,0 +1,16 @@
+# Route of the domain service: HTTPS for DOMAIN, forwarded to the entry service, which keeps the routes.
+http:
+  routers:
+    game:
+      entryPoints:
+        - websecure
+      rule: 'Host(`{{ env "DOMAIN" }}`)'
+      service: entry
+      tls:
+        certResolver: letsencrypt
+
+  services:
+    entry:
+      loadBalancer:
+        servers:
+          - url: http://entry:80
