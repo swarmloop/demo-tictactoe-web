@@ -1,22 +1,42 @@
 # demo-tictactoe-web
 
+The game was built by [swarmloop](https://github.com/swarmloop/swarmloop), and every change is in the pull requests. The server is [demo-tictactoe-server](https://github.com/swarmloop/demo-tictactoe-server).
+
+![Tic-tac-toe in progress: Anna plays X and Max plays O, and it is Max's turn](docs/game-in-progress.png)
+
 The web client of demo-tictactoe-server, built with Next.js (App Router) and MUI. The layers and mechanisms are in [ARCHITECTURE.md](ARCHITECTURE.md). The rules for changes are in [AGENTS.md](AGENTS.md).
+
+## Run with Docker
+
+```
+docker compose up
+```
+
+This builds the web from this repository and the server from [demo-tictactoe-server](https://github.com/swarmloop/demo-tictactoe-server) on GitHub, then starts both. Open http://localhost:3000. The web answers at `/`, and the server at `/api`.
+
+Settings live in a `.env` file, copied from `.env.example`, or in the environment:
+
+- `GAME_PORT`: the port the game is published on. The default is 3000.
+- `DOMAIN`: your domain name, for HTTPS. Run `DOMAIN=example.com docker compose --profile domain up`. The game then answers at https://example.com, with certificates from Let's Encrypt. The name must point at this host, and ports 80 and 443 must be open.
+
+The game data is kept in a Docker volume. `docker compose down` keeps it, and `docker compose down -v` deletes it.
 
 ## Setup
 
+Without Docker, the game runs with Node.
+
 1. Use Node 24 (see `.nvmrc`).
 2. Install the dependencies: `npm ci`.
-3. Optional: `cp .env.example .env.local` and set `NEXT_PUBLIC_SERVER_URL`, the address of demo-tictactoe-server. The default is `http://localhost:3001`.
 
 ## Run
 
-Start demo-tictactoe-server at `NEXT_PUBLIC_SERVER_URL` with its own `npm run start:dev`. Then run:
+Start demo-tictactoe-server on port 3001 with its own `npm run start:dev`. Then run:
 
 ```
 npm run dev
 ```
 
-The app answers on http://localhost:3000.
+The app answers on http://localhost:3000 and calls the server at http://localhost:3001/api.
 
 ## How to play
 
@@ -39,3 +59,5 @@ Each check is its own command. CI runs them in this order:
 6. `npm run test`: Vitest, in random order
 7. `npm run build`: `next build`
 8. `npm run smoke`: starts the built app and checks that the home page answers 200
+
+The CI job `compose` runs only in CI, because these checks run without Docker. It builds the images, starts `docker compose up --wait`, plays a game through the compose file at two host names, restarts the stack and checks the stored stats (`npm run compose:check`).

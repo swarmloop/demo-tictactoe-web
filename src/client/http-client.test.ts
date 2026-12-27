@@ -157,6 +157,22 @@ describe('createHttpClient', () => {
     expect(result).toEqual({ ok: false, error });
   });
 
+  it('joins a base of /api with the request paths', async () => {
+    const urls: string[] = [];
+    const client = createHttpClient({
+      baseUrl: '/api',
+      fetch: (input) => {
+        urls.push(input instanceof Request ? input.url : String(input));
+        return Promise.resolve(new Response('[]', { status: 200 }));
+      },
+    });
+
+    await client.createPlayer('Alice');
+    await client.getLatestGames();
+
+    expect(urls).toEqual(['/api/players', '/api/stats/games']);
+  });
+
   it('maps a failed fetch to unreachable', async () => {
     const client = createHttpClient({
       baseUrl: 'http://server.test',

@@ -16,10 +16,13 @@ const game: GameState = {
 function fakeSocketServer() {
   const handlers = new Map<string, (payload?: unknown) => void>();
   const emitted: { event: string; payload?: unknown }[] = [];
-  const connections: { url: string; token: string }[] = [];
+  const connections: { url: string; path: string; token: string }[] = [];
   let disconnected = false;
-  const connect = (url: string, options: { auth: { token: string } }) => {
-    connections.push({ url, token: options.auth.token });
+  const connect = (
+    url: string,
+    options: { auth: { token: string }; path: string },
+  ) => {
+    connections.push({ url, path: options.path, token: options.auth.token });
     return {
       on: (event: string, handler: (payload?: unknown) => void) => {
         handlers.set(event, handler);
@@ -68,11 +71,43 @@ describe('createSocketClient', () => {
     server.receive('connect');
 
     expect(server.connections).toEqual([
-      { url: 'http://server', token: 'secret' },
+      { url: 'http://server', path: '/socket.io', token: 'secret' },
     ]);
     expect(server.emitted).toEqual([
       { event: 'game:join', payload: { gameId: 'game-1' } },
       { event: 'game:join', payload: { gameId: 'game-1' } },
+    ]);
+  });
+
+  it('connects to the page origin under /api for a base of /api', () => {
+    const server = fakeSocketServer();
+    createSocketClient({
+      url: '/api',
+      connect: server.connect,
+    }).connectGame('game-1', 'secret', recordingListener([]));
+
+    expect(server.connections).toEqual([
+      {
+        url: window.location.origin,
+        path: '/api/socket.io',
+        token: 'secret',
+      },
+    ]);
+  });
+
+  it('connects to localhost:3001 under /api for the development base', () => {
+    const server = fakeSocketServer();
+    createSocketClient({
+      url: 'http://localhost:3001/api',
+      connect: server.connect,
+    }).connectGame('game-1', 'secret', recordingListener([]));
+
+    expect(server.connections).toEqual([
+      {
+        url: 'http://localhost:3001',
+        path: '/api/socket.io',
+        token: 'secret',
+      },
     ]);
   });
 

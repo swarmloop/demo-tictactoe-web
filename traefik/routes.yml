@@ -1,0 +1,23 @@
+# Routes of the entry service. Traefik changes no path: /api goes to the server, sockets included, and everything else to the web.
+http:
+  routers:
+    server:
+      entryPoints:
+        - web
+      rule: 'Path(`/api`) || PathPrefix(`/api/`)'
+      service: server
+    web:
+      entryPoints:
+        - web
+      rule: 'PathPrefix(`/`)'
+      service: web
+
+  services:
+    server:
+      loadBalancer:
+        servers:
+          - url: http://server:3001
+    web:
+      loadBalancer:
+        servers:
+          - url: http://web:3000

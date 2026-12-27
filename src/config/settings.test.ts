@@ -6,27 +6,22 @@ describe('settings', () => {
     vi.resetModules();
   });
 
-  it('uses http://localhost:3001 when NEXT_PUBLIC_SERVER_URL is unset', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', undefined);
+  it('uses the localhost server under /api in development', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
 
     const { settings } = await import('./settings');
 
-    expect(settings.serverUrl).toBe('http://localhost:3001');
+    expect(settings.serverUrl).toBe('http://localhost:3001/api');
   });
 
-  it('uses http://localhost:3001 when NEXT_PUBLIC_SERVER_URL is empty', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', '');
+  it.each(['production', 'test'])(
+    'calls /api on the page origin when NODE_ENV is %s',
+    async (nodeEnv) => {
+      vi.stubEnv('NODE_ENV', nodeEnv);
 
-    const { settings } = await import('./settings');
+      const { settings } = await import('./settings');
 
-    expect(settings.serverUrl).toBe('http://localhost:3001');
-  });
-
-  it('uses NEXT_PUBLIC_SERVER_URL when it is set', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'http://example.test:4000');
-
-    const { settings } = await import('./settings');
-
-    expect(settings.serverUrl).toBe('http://example.test:4000');
-  });
+      expect(settings.serverUrl).toBe('/api');
+    },
+  );
 });

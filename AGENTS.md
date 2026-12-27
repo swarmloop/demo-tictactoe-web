@@ -57,3 +57,5 @@ Run them in this order. CI (`.github/workflows/ci.yml`) and `.swarmloop.json` ru
 6. `npm run test`
 7. `npm run build`
 8. `npm run smoke`
+
+The CI job `compose` runs only in CI, not as one of these commands, because swarmloop's checks run without Docker. It builds the images and runs `npm run compose:check` against the compose file.
